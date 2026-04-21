@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISYMUN Conference Display Panel</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0a1328;
+      color: #f8fafc;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* HEADER / FOOTER */
+    #header, #footer {
+      padding: 10px 14px;
+      background: #12213f;
+      font-size: 12px;
+      border-bottom: 1px solid #253a66;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    #status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* MAIN LAYOUT */
+    #main {
+      display: flex;
+      flex: 1;
+      gap: 10px;
+      padding: 10px;
+      min-height: 0;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    body.vote-active #main,
+    body.vote-active #header,
+    body.vote-active #footer {
+      filter: blur(10px);
+      opacity: 0.35;
+    }
+
+    /* LEFT = GOOGLE DOC (BIGGER) */
+    #doc-panel {
+      flex: 2.2;
+      display: flex;
+      min-height: 0;
+    }
+
+    #doc-panel iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 8px;
+    }
+
+    /* RIGHT SIDE CONTAINER */
+    #content-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* TOP INFO ROW */
+    #top-pair {
+      display: flex;
+      gap: 10px;
+    }
+
+    .half-block {
+      flex: 1;
+    }
+
+    .info-box {
+      background: #101f3d;
+      border: 1px solid #2d4a7f;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    /* SPEAKER BOX */
+    .speaker-box {
+      background: #1d2a0f;
+      background: linear-gradient(135deg,#1d2a0f 0%, #101f3d 100%);
+      border: 1px solid #4f6b3a;
+    }
+
+    #speaker-card {
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .speaker-main {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+
+    /* TIMER */
+    #timer-box {
+      width: 100%;
+      max-width: 170px;
+      text-align: center;
+      border: 1px solid #556f42;
+      border-radius: 10px;
+      background: #14210a;
+      padding: 0px;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    #timer-value {
+      font-size: 28px;
+      color: #dbe0bb;
+      font-family: "Roboto", monospace;
+    }
+
+    #speaker-info {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+    }
+
+    #speaker-header {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 18px;
+      width: 100%;
+    }
+
+    #speaker-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+    }
+
+    #speaker-subtext {
+      font-size: 12px;
+      color: #ffe4a3;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    #speaker-card .label {
+      color: #b6a47b;
+    }
+
+    #speaker-card #speaker-subtext {
+      color: #dfd8c9;
+    }
+
+
+    #vote-indicator {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      z-index: 30;
+      transform: translate(-50%, -50%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      width: calc(100% - 48px);
+      max-width: 460px;
+      flex-direction: column;
+      background: #3b1115;
+      border: 1px solid #8f3940;
+      border-radius: 14px;
+      padding: 22px 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    #vote-indicator.active {
+      display: flex;
+    }
+
+    #vote-icon {
+      font-size: 46px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    #vote-text {
+      font-size: 28px;
+      font-weight: bold;
+      color: #ffe4a3;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    #vote-subtext {
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff8dc;
+      text-transform: uppercase;
+    }
+
+    /* TEXT */
+    .label {
+      font-size: 13px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #9ec5ff;
+      margin-bottom: 4px;
+    }
+
+    .value-medium {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .value-big {
+      font-size: 48px;
+      font-weight: bold;
+      color: #fff8dc;
+      line-height: 1.05;
+    }
+
+    /* QUEUE (BOTTOM RIGHT) */
+    #right {
+      margin-top: auto;
+    }
+
+    #queue-list {
+      font-size: 13px;
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    #queue-list li {
+      display: inline-block;
+      margin: 4px;
+      padding: 4px 8px;
+      border: 1px solid #3d5f99;
+      border-radius: 6px;
+      background: #0e1b35;
+    }
+
+    #queue-empty {
+      font-size: 12px;
+      color: #c1d6ff;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="header">
+    <div id="header-left">
+      <span id="status-dot"></span>
+      <span id="status-text">Waiting for controller...</span>
+    </div>
+    <div id="last-update">No updates yet</div>
+  </div>
+
+  <div id="vote-indicator" aria-hidden="true">
+    <div id="vote-icon">&#x1F5F3;&#xFE0F;</div>
+    <div id="vote-text">Voting In Progress</div>
+    <div id="vote-subtext">On the Resolution</div>
+  </div>
+
+  <div id="main">
+
+    <!-- LEFT: GOOGLE DOC -->
+    <div id="doc-panel">
+      <iframe src="https://docs.google.com/document/d/1DKwkw-xK3pMEg-4hv3Kwfd1VvhheMf3pS4kqAVN0JII/edit?usp=sharing"></iframe>
+    </div>
+
+    <!-- RIGHT: YOUR EXISTING UI -->
+    <div id="content-panel">
+
+      <div id="top-pair">
+        <div class="half-block">
+          <div class="info-box">
+            <div class="label">Debate Type</div>
+            <div id="debate-state" class="value-medium">OPEN DEBATE</div>
+          </div>
+        </div>
+
+        <div class="half-block">
+          <div class="info-box">
+            <div class="label">Debate Matter</div>
+            <div id="debate-topic" class="value-medium">RESOLUTION</div>
+          </div>
+        </div>
+      </div>
+      <div class="info-box speaker-box" id="speaker-card">
+      <div class="label">Current Speaker</div>
+      <div class="speaker-main">
+          <div id="speaker-info">
+            <div id="speaker-header">
+              <div id="speaker-text">
+                <div id="current-speaker" class="value-big">NO SPEAKER</div>
+                <div id="speaker-subtext">Speaking time in progress</div>
+              </div>
+            </div>
+          </div>
+          <div id="timer-box">
+            <div id="timer-value">00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="right">
+        <div class="info-box">
+          <div class="label">Speakers List</div>
+          <ol id="queue-list"></ol>
+          <div id="queue-empty">No country in queue</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="footer">
+    <span>ISYMUN Conference Information Display</span>
+    <span>Press F11 for full-screen</span>
+  </div>
+
+  <script>
+    var CHANNEL_NAME = "display-control-channel-v1";
+    var STORAGE_KEY = "display-control-message-v1";
+    var stateEl = document.getElementById("debate-state");
+    var topicEl = document.getElementById("debate-topic");
+    var currentEl = document.getElementById("current-speaker");
+    var speakerCard = document.getElementById("speaker-card");
+    var speakerSubtext = document.getElementById("speaker-subtext");
+    var timerValueEl = document.getElementById("timer-value");
+    var queueList = document.getElementById("queue-list");
+    var queueEmpty = document.getElementById("queue-empty");
+    var statusText = document.getElementById("status-text");
+    var statusDot = document.getElementById("status-dot");
+    var lastUpdate = document.getElementById("last-update");
+    var voteIndicator = document.getElementById("vote-indicator");
+    var voteSubtext = document.getElementById("vote-subtext");
+    var heartbeatTimer = null;
+    var lastStorageValue = "";
+    var bc = null;
+    var conferenceState = {
+      debateState: "OPEN DEBATE",
+      debateTopic: "RESOLUTION",
+      currentSpeaker: "NO SPEAKER",
+      queue: [],
+      timerSeconds: 0
+    };
+
+    function setText(el, value) {
+      if (typeof el.textContent !== "undefined") {
+        el.textContent = value;
+      } else {
+        el.innerText = value;
+      }
+    }
+
+    function nowText(prefix) {
+      var d = new Date();
+      return prefix + " " + d.toLocaleTimeString();
+    }
+
+    function encodeMessage(type, data) {
+      var parts = ["type=" + encodeURIComponent(type || "")];
+      var key;
+      for (key in data) {
+        if (data.hasOwnProperty(key)) {
+          parts.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(data[key])));
+        }
+      }
+      return parts.join("&");
+    }
+
+    function decodeMessage(raw) {
+      var out = {};
+      var pairs;
+      var i;
+      var kv;
+      if (!raw || typeof raw !== "string") {
+        return out;
+      }
+      pairs = raw.split("&");
+      for (i = 0; i < pairs.length; i++) {
+        kv = pairs[i].split("=");
+        if (kv.length >= 2) {
+          out[decodeURIComponent(kv[0])] = decodeURIComponent(kv.slice(1).join("="));
+        }
+      }
+      return out;
+    }
+
+    function splitQueue(text) {
+      if (!text) {
+        return [];
+      }
+      return text.split("||");
+    }
+
+    function pad2(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+
+    function formatSeconds(totalSeconds) {
+      var s = parseInt(totalSeconds, 10);
+      var m;
+      if (isNaN(s) || s < 0) {
+        s = 0;
+      }
+      m = Math.floor(s / 60);
+      s = s % 60;
+      return pad2(m) + ":" + pad2(s);
+    }
+
+    function renderQueue() {
+      var i;
+      while (queueList.firstChild) {
+        queueList.removeChild(queueList.firstChild);
+      }
+      if (!conferenceState.queue || conferenceState.queue.length === 0) {
+        queueList.style.display = "none";
+        queueEmpty.style.display = "block";
+        return;
+      }
+      queueList.style.display = "block";
+      queueEmpty.style.display = "none";
+      for (i = 0; i < conferenceState.queue.length; i++) {
+        var li = document.createElement("li");
+        setText(li, conferenceState.queue[i]);
+        queueList.appendChild(li);
+      }
+    }
+
+    function renderVoteIndicator() {
+      if (!voteIndicator) {
+        return;
+      }
+      if (conferenceState.debateState === "VOTING") {
+        voteIndicator.className = "active";
+        voteIndicator.setAttribute("aria-hidden", "false");
+        if (voteSubtext) {
+          setText(voteSubtext, conferenceState.debateTopic === "AN AMENDMENT" ? "On the Amendment" : "On the Resolution");
+        }
+        if (document.body && document.body.classList) {
+          document.body.classList.add("vote-active");
+        } else if (document.body) {
+          document.body.className = "vote-active";
+        }
+      } else {
+        voteIndicator.className = "";
+        voteIndicator.setAttribute("aria-hidden", "true");
+        if (document.body && document.body.classList) {
+          document.body.classList.remove("vote-active");
+        } else if (document.body) {
+          document.body.className = "";
+        }
+      }
+    }
+
+    function updateSpeakerCard() {
+      var speakerName = conferenceState.currentSpeaker || "NO SPEAKER";
+      var isNoSpeaker = speakerName === "NO SPEAKER";
+      if (speakerSubtext) {
+        setText(speakerSubtext, isNoSpeaker ? "Awaiting next speaker" : "Speaking time in progress");
+      }
+    }
+
+    function renderState() {
+      setText(stateEl, conferenceState.debateState || "OPEN DEBATE");
+      setText(topicEl, conferenceState.debateTopic || "RESOLUTION");
+      setText(currentEl, conferenceState.currentSpeaker || "NO SPEAKER");
+      setText(timerValueEl, formatSeconds(conferenceState.timerSeconds));
+      updateSpeakerCard();
+      renderQueue();
+      renderVoteIndicator();
+      setText(lastUpdate, nowText("Updated:"));
+    }
+
+    function setConnected() {
+      setText(statusText, "Connected");
+      statusDot.style.background = "#22c55e";
+      clearTimeout(heartbeatTimer);
+      heartbeatTimer = setTimeout(function () {
+        setText(statusText, "Disconnected");
+        statusDot.style.background = "#ef4444";
+      }, 5000);
+    }
+
+    function applyConferenceState(msg) {
+      if (typeof msg.debateState !== "undefined") {
+        conferenceState.debateState = msg.debateState;
+      }
+      if (typeof msg.debateTopic !== "undefined") {
+        conferenceState.debateTopic = msg.debateTopic;
+      }
+      if (typeof msg.currentSpeaker !== "undefined") {
+        conferenceState.currentSpeaker = msg.currentSpeaker;
+      }
+      if (typeof msg.timerSeconds !== "undefined") {
+        conferenceState.timerSeconds = parseInt(msg.timerSeconds, 10);
+        if (isNaN(conferenceState.timerSeconds) || conferenceState.timerSeconds < 0) {
+          conferenceState.timerSeconds = 0;
+        }
+      }
+      if (typeof msg.queueJoined !== "undefined") {
+        conferenceState.queue = splitQueue(msg.queueJoined);
+      } else if (msg.queue && typeof msg.queue.length !== "undefined") {
+        conferenceState.queue = msg.queue;
+      }
+      renderState();
+    }
+
+    function onMessage(msg) {
+      if (!msg || !msg.type) {
+        return;
+      }
+      if (msg.type === "ping") {
+        setConnected();
+        return;
+      }
+      if (msg.type === "set-state") {
+        setConnected();
+        applyConferenceState(msg);
+        return;
+      }
+      if (msg.type === "reset") {
+        setConnected();
+        conferenceState = {
+          debateState: "OPEN DEBATE",
+          debateTopic: "RESOLUTION",
+          currentSpeaker: "NO SPEAKER",
+          queue: [],
+          timerSeconds: 0
+        };
+        renderState();
+        setText(lastUpdate, nowText("Reset:"));
+      }
+    }
+
+    function readStorageMessage() {
+      var raw;
+      try {
+        raw = window.localStorage.getItem(STORAGE_KEY);
+      } catch (e) {
+        return;
+      }
+      if (raw && raw !== lastStorageValue) {
+        lastStorageValue = raw;
+        onMessage(decodeMessage(raw));
+      }
+    }
+
+    if (window.BroadcastChannel) {
+      bc = new BroadcastChannel(CHANNEL_NAME);
+      bc.onmessage = function (event) {
+        onMessage(event && event.data ? event.data : null);
+      };
+    }
+
+    if (window.addEventListener) {
+      window.addEventListener("storage", function (event) {
+        if (event && event.key === STORAGE_KEY && event.newValue) {
+          lastStorageValue = event.newValue;
+          onMessage(decodeMessage(event.newValue));
+        }
+      }, false);
+    } else if (window.attachEvent) {
+      window.attachEvent("onstorage", function () {
+        readStorageMessage();
+      });
+    }
+
+    setInterval(readStorageMessage, 1000);
+    setInterval(function () {
+      if (bc && bc.postMessage) {
+        try {
+          bc.postMessage({ type: "ping" });
+        } catch (e) {}
+      }
+      try {
+        window.localStorage.setItem(STORAGE_KEY, encodeMessage("ping", { ts: new Date().getTime() }));
+      } catch (e2) {}
+    }, 2000);
+
+    renderState();
+  </script>
+</body>
+</html>
